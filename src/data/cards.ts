@@ -44,7 +44,7 @@ const ROWS: Record<Category, Row[]> = {
     ['haab', '🌅', 'Håb', 'Kongen taler om håb', 'mulig'],
     ['sorg-glaede', '🎭', 'Sorg og glæde', 'Sorg og glæde i samme åndedrag', 'mulig'],
     ['familie', '👨‍👩‍👧‍👦', 'Familien', 'Kongen taler om familie', 'sikker'],
-    ['2027', '📅', '2027', 'Kongen siger årstallet 2027', 'mulig'],
+    ['2027', '🎊', '2027', 'Kongen siger årstallet 2027', 'mulig'],
   ],
   danmark: [
     ['royal-run', '🏃', 'Royal Run', 'Kongen får sneget Royal Run ind', 'mulig'],
