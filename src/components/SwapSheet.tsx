@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { motion } from 'motion/react'
-import { CARD_BY_ID, CATEGORIES, type Category } from '../data/cards'
-import { available } from '../game'
+import { useState, type CSSProperties } from 'react'
+import { CARD_BY_ID, type Card } from '../data/cards'
+import { available, isSafeBet, suggest } from '../game'
+import { CardText } from './Rules'
+import { Sheet } from './Sheet'
 
 interface Props {
   plate: string[]
@@ -11,61 +12,34 @@ interface Props {
 }
 
 export function SwapSheet({ plate, index, onPick, onClose }: Props) {
-  const current = CARD_BY_ID.get(plate[index])!
-  const [category, setCategory] = useState<Category | null>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const options = available(plate).filter((c) => !category || c.category === category)
+  const [current] = useState(() => CARD_BY_ID.get(plate[index])!)
+  const [ideas, setIdeas] = useState(() => suggest(plate))
+  const [showAll, setShowAll] = useState(false)
+  const cards = showAll ? available(plate) : ideas
 
-  useEffect(() => {
-    dialog.current?.showModal()
-  }, [])
+  const group = (title: string, items: Card[]) => (
+    <section>
+      <h3>{title}</h3>
+      <div className="rows">
+        {items.map((c) => (
+          <button key={c.id} className="row" style={{ '--hue': c.hue } as CSSProperties} onClick={() => onPick(c.id)}>
+            <CardText card={c} />
+          </button>
+        ))}
+      </div>
+    </section>
+  )
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet-host"
-      aria-label="Byt felt"
-      onCancel={(e) => {
-        e.preventDefault()
-        onClose()
-      }}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <motion.div
-        className="sheet"
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
-        transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-      >
-        <header>
-          <span className="sheet-emoji">{current.emoji}</span>
-          <div>
-            <small>Du har nu</small>
-            <strong>{current.full}</strong>
-          </div>
-          <button className="icon" aria-label="Luk" onClick={onClose}>✕</button>
-        </header>
-        <button className="primary" disabled={options.length === 0} onClick={() => onPick(options[Math.floor(Math.random() * options.length)].id)}>
-          🎲 Overrask mig
-        </button>
-        <div className="filters">
-          <button aria-pressed={!category} onClick={() => setCategory(null)}>Alle</button>
-          {CATEGORIES.map((c) => (
-            <button key={c.id} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>{c.name}</button>
-          ))}
-        </div>
-        <ul>
-          {options.map((c) => (
-            <li key={c.id}>
-              <button onClick={() => onPick(c.id)}>
-                <span>{c.emoji}</span>
-                <span><b>{c.label.replaceAll('\u00AD', '')}</b><small>{c.full}</small></span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </motion.div>
-    </dialog>
+    <Sheet emoji={current.emoji} title="Byt til noget andet" onClose={onClose}>
+      <div className="all">
+        {group('Det siger han nok', cards.filter(isSafeBet))}
+        {group('Det ville være vildt', cards.filter((c) => !isSafeBet(c)))}
+      </div>
+      <div className="sheet-actions">
+        <button onClick={() => setShowAll(!showAll)}>{showAll ? 'Vis færre' : 'Se alle'}</button>
+        {!showAll && <button onClick={() => setIdeas(suggest(plate))}>🎲 Nye forslag</button>}
+      </div>
+    </Sheet>
   )
 }

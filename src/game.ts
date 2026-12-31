@@ -48,3 +48,15 @@ export function completedLines(plate: readonly string[], marked: readonly string
 export function isFull(plate: readonly string[], marked: readonly string[]): boolean {
   return plate.length === CELLS && plate.every((id) => marked.includes(id))
 }
+
+export const isSafeBet = (card: Card) => card.likelihood === 'sikker' || card.likelihood === 'mulig'
+
+export function suggest(plate: readonly string[]): Card[] {
+  const pool = shuffle(available(plate))
+  return [...pool.filter(isSafeBet).slice(0, 3), ...pool.filter((c) => !isSafeBet(c)).slice(0, 3)]
+}
+
+export function almostThere(plate: readonly string[], marked: readonly string[]): number[] {
+  const missing = LINES.map((line) => line.filter((cell) => !marked.includes(plate[cell])))
+  return [...new Set(missing.filter((cells) => cells.length === 1).flat())]
+}

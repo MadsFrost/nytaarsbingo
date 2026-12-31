@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { CARDS, CARD_BY_ID } from './data/cards'
-import { LINES, MIX, available, completedLines, deal, isFull, swap, toggle } from './game'
+import { LINES, MIX, almostThere, available, completedLines, deal, isFull, isSafeBet, suggest, swap, toggle } from './game'
 
 describe('dataset', () => {
   it('has unique ids, labels and looks', () => {
     expect(new Set(CARDS.map((c) => c.id)).size).toBe(CARDS.length)
     expect(new Set(CARDS.map((c) => c.label)).size).toBe(CARDS.length)
-    expect(new Set(CARDS.map((c) => `${c.hue}-${c.pattern}`)).size).toBe(CARDS.length)
+    expect(new Set(CARDS.map((c) => `${c.hue}-${c.move}`)).size).toBe(CARDS.length)
     expect(CARDS.length).toBeGreaterThanOrEqual(90)
   })
 })
@@ -29,6 +29,20 @@ describe('game', () => {
     const swapped = swap(plate, 3, next)
     expect(swapped[3]).toBe(next)
     expect(new Set(swapped).size).toBe(16)
+  })
+
+  it('suggests 6 unique cards that are not on the plate', () => {
+    const plate = deal()
+    const ids = suggest(plate).map((c) => c.id)
+    expect(new Set(ids).size).toBe(6)
+    expect(suggest(plate).map(isSafeBet)).toEqual([true, true, true, false, false, false])
+    expect(ids.some((id) => plate.includes(id))).toBe(false)
+  })
+
+  it('points out the cell missing from a line', () => {
+    const plate = deal()
+    expect(almostThere(plate, plate.slice(0, 3))).toEqual([3])
+    expect(almostThere(plate, plate.slice(0, 2))).toEqual([])
   })
 
   it('detects each of the 10 lines', () => {

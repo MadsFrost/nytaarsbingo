@@ -37,8 +37,7 @@ small { font-weight: 500; }
 .start-lottie { height: 100%; }
 .start h1 { font-size: clamp(2.5rem, 13vw, 3.7rem); line-height: 1; font-weight: 900; color: var(--gold); letter-spacing: -0.03em; }
 .start h1 small { display: block; font-size: 1.05rem; color: var(--cream); letter-spacing: 0; margin-bottom: 8px; }
-.start ol { text-align: left; padding-left: 1.4em; display: grid; gap: 8px; font-size: 1.05rem; }
-.start li::marker { color: var(--gold); font-weight: 900; }
+.start p { font-size: 1.2rem; line-height: 1.4; max-width: 17em; }
 .big { width: 100%; min-height: 60px; font-size: 1.2rem; }
 
 .game {
@@ -48,8 +47,9 @@ small { font-weight: 500; }
 }
 .top { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
 .top > div { flex: 1; min-width: 0; }
+.king { font-size: 2.1rem; line-height: 1; }
 .top h1 { font-size: 1.2rem; font-weight: 900; color: var(--gold); }
-.top p { font-size: 0.78rem; line-height: 1.25; opacity: 0.85; }
+.top p { font-size: 0.9rem; line-height: 1.3; white-space: nowrap; }
 .top output { font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .top output small { font-size: 0.85rem; opacity: 0.7; }
 .bottom { display: flex; gap: 8px; }
@@ -61,54 +61,58 @@ small { font-weight: 500; }
 }
 .cell { position: relative; min-width: 0; min-height: 0; }
 .card {
-  --tint: oklch(0.72 0.14 var(--hue) / 0.28);
   position: relative; width: 100%; height: 100%; min-height: 0; padding: 4px 3px; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-  border: 1.5px solid oklch(0.75 0.13 var(--hue) / 0.65); border-radius: 13px;
-  background-color: oklch(0.36 0.09 var(--hue));
+  border: 0; border-radius: 16px;
+  background-color: oklch(0.47 0.12 var(--hue));
 }
-.pattern-0 { background-image: radial-gradient(var(--tint) 18%, transparent 20%); background-size: 14px 14px; }
-.pattern-1 { background-image: repeating-linear-gradient(45deg, var(--tint) 0 5px, transparent 5px 14px); }
-.pattern-2 { background-image: radial-gradient(circle at 50% 115%, var(--tint) 0 45%, transparent 46% 60%, var(--tint) 61% 72%, transparent 73%); }
-.pattern-3 { background-image: conic-gradient(var(--tint) 25%, transparent 0 50%, var(--tint) 0 75%, transparent 0); background-size: 22px 22px; }
-.pattern-4 { background-image: repeating-conic-gradient(from 0deg at 50% 38%, var(--tint) 0 15deg, transparent 15deg 30deg); }
-.pattern-5 { background-image: repeating-linear-gradient(0deg, var(--tint) 0 4px, transparent 4px 13px); }
-.emoji { font-size: clamp(1.5rem, min(8.5vw, 5dvh), 2.7rem); line-height: 1.1; }
+.emoji { font-size: clamp(1.7rem, min(10vw, 5.4dvh), 3.2rem); line-height: 1.1; }
 .label {
   max-width: 100%; font-size: clamp(0.68rem, 3.25vw, 1rem); line-height: 1.12; font-weight: 800; text-align: center;
-  hyphens: manual; text-shadow: 0 1px 3px #000a;
+  hyphens: manual;
 }
 .swap-hint { position: absolute; top: 3px; right: 6px; font-size: 0.75rem; opacity: 0.75; }
-.marked .emoji { opacity: 0.45; }
-.marked { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
+.marked { background: linear-gradient(160deg, #ffe08a, var(--gold)); color: #2a1a00; }
+.card::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; border: 3px solid var(--gold); opacity: 0; transition: opacity 0.25s ease;
+}
+.selected::after { opacity: 1; }
+.hot::after { animation: hot 1.6s ease-in-out infinite alternate; will-change: opacity; }
+@keyframes hot { from { opacity: 0.3; } to { opacity: 1; } }
 .seal {
-  position: absolute; top: 5%; left: 50%; translate: -50% 0; width: min(70%, 66px); aspect-ratio: 1;
-  display: grid; place-items: center; border-radius: 50%; font-size: clamp(0.62rem, 3vw, 0.86rem); font-weight: 900; color: #4a2b00;
-  background: radial-gradient(circle at 35% 30%, #fff0b8, var(--gold) 45%, #d5921c);
-  border: 2px dashed #a86c0c; box-shadow: 0 3px 9px #0009;
+  position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; display: grid; place-items: center;
+  border-radius: 50%; font-size: 0.9rem; font-weight: 900; color: white; background: var(--red);
 }
 .stamp-burst { position: absolute; inset: -35%; pointer-events: none; z-index: 3; }
 
 dialog { border: 0; padding: 0; color: inherit; background: none; width: 100%; height: 100dvh; max-width: none; max-height: none; overflow: hidden; }
-.sheet-host::backdrop { background: #050817b8; }
+.sheet-host::backdrop { background: none; }
+.scrim { position: absolute; inset: 0; background: #050817a6; }
 .sheet {
-  position: absolute; inset: auto 0 0; margin: auto; max-width: 560px; height: 78dvh; display: flex; flex-direction: column; gap: 12px;
-  padding: 16px 14px 0; border-radius: 24px 24px 0 0; background: var(--night-2); border-top: 2px solid var(--gold);
+  position: absolute; inset: auto 0 0; margin: auto; max-width: 560px; height: min(620px, 90dvh); display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--night-2); 
 }
+.grab { touch-action: none; margin: -16px -14px 0; padding: 10px 14px 0; }
+.grab::before { content: ''; display: block; width: 44px; height: 5px; margin: 0 auto 10px; border-radius: 3px; background: #ffffff59; }
 .sheet header { display: flex; align-items: center; gap: 12px; }
 .sheet header div { flex: 1; min-width: 0; }
-.sheet header small, .sheet li small { display: block; opacity: 0.78; }
+.sheet header small { display: block; opacity: 0.78; }
 .sheet-emoji { font-size: 2.2rem; }
 .sheet > * { flex: none; }
-.filters { display: flex; gap: 6px; overflow-x: auto; margin: 0 -14px; padding: 2px 14px; scrollbar-width: none; }
-.filters button { flex: none; min-height: 40px; font-size: 0.85rem; padding: 0 12px; }
-.filters button[aria-pressed='true'] { background: var(--cream); color: var(--night); }
-.sheet ul {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; padding: 0 0 calc(20px + env(safe-area-inset-bottom));
-  display: grid; gap: 6px; align-content: start;
+.sheet h3 { font-size: 0.95rem; margin: 0 0 8px; }
+.rows { display: grid; gap: 6px; }
+.row {
+  width: 100%; min-height: 52px; padding: 5px 12px; display: flex; align-items: center; gap: 12px; text-align: left; line-height: 1.25;
+  border: 0; border-radius: 14px; background: oklch(0.47 0.12 var(--hue));
 }
-.sheet li button { width: 100%; min-height: 56px; padding: 6px 12px; display: flex; align-items: center; gap: 12px; text-align: left; }
-.sheet li button > span:first-child { font-size: 1.6rem; }
+.row > span:first-child { font-size: 1.7rem; line-height: 1; }
+.row > span:nth-child(2) { flex: 1; min-width: 0; }
+.row b, .row small { display: block; }
+.row small { font-size: 0.85rem; }
+.row.marked { background: var(--gold); }
+.all { flex: 1 1 0 !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 12px; align-content: start; }
+.sheet-actions { margin-top: auto; display: flex; gap: 8px; }
+.sheet-actions button { flex: 1; }
 
 .line-win { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 10; }
 .line-win > * { grid-area: 1 / 1; }
@@ -125,11 +129,11 @@ dialog { border: 0; padding: 0; color: inherit; background: none; width: 100%; h
 @keyframes flash { 0% { background-color: var(--red); } 50% { background-color: #6a1fb0; } }
 .rays {
   position: absolute; width: 220vmax; height: 220vmax; flex: none; left: 50%; top: 50%; margin: -110vmax;
-  background: repeating-conic-gradient(#ffcc5240 0 10deg, transparent 10deg 20deg); animation: spin 24s linear infinite;
+  background: repeating-conic-gradient(#ffcc5240 0 10deg, transparent 10deg 20deg); animation: spin 24s linear infinite; will-change: rotate;
 }
 @keyframes spin { to { rotate: 360deg; } }
 .confetti {
-  position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; background: oklch(0.8 0.17 var(--hue)); animation: fall 3s linear infinite;
+  position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; background: oklch(0.8 0.17 var(--hue)); animation: fall 3s linear infinite; will-change: transform;
 }
 @keyframes fall { to { transform: translate(var(--drift), 108dvh) rotate(720deg); } }
 .bingo-fireworks { position: absolute; width: min(120vw, 700px); top: 0; }
@@ -141,6 +145,6 @@ dialog { border: 0; padding: 0; color: inherit; background: none; width: 100%; h
 .bingo-actions button:not(.primary) { background: #0b1230; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bingo, .rays { animation: none; }
+  .bingo, .rays, .hot::after { animation: none; }
   .confetti { display: none; }
 }

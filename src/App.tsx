@@ -4,14 +4,28 @@ import { isMuted, playJingle, playStamp, playUndo, setMuted, unlockAudio } from 
 import { BingoShow } from './components/BingoShow'
 import { Board } from './components/Board'
 import { LineCelebration } from './components/LineCelebration'
+import { Rules } from './components/Rules'
 import { Start } from './components/Start'
 import { SwapSheet } from './components/SwapSheet'
 import { useGame } from './useGame'
+
+const QUIPS = [
+  'Dér var den!',
+  'Majestæten leverer!',
+  'Du er jo synsk!',
+  'Tag en tår!',
+  'Kransekage til dig!',
+  'Kongeligt godt gættet!',
+  'Har du skrevet talen?',
+  'Bum! Den sad!',
+]
 
 export default function App() {
   const game = useGame()
   const [swapping, setSwapping] = useState<number | null>(null)
   const [muted, setMutedState] = useState(isMuted)
+  const [showRules, setShowRules] = useState(false)
+  const [quip, setQuip] = useState('')
   const { clearLineWin } = game
   const endLineWin = useCallback(clearLineWin, [])
 
@@ -41,6 +55,7 @@ export default function App() {
       return
     }
     const result = game.toggleCard(game.plate[index])
+    setQuip(result === 'undo' ? 'Nå, det sagde han ikke!' : QUIPS[Math.floor(Math.random() * QUIPS.length)])
     if (result === 'undo') playUndo()
     else playStamp()
     if (result === 'line') playJingle()
@@ -54,9 +69,18 @@ export default function App() {
   return (
     <main className="game">
       <header className="top">
+        <motion.span
+          key={game.marked.length}
+          className="king"
+          aria-hidden="true"
+          animate={{ y: [0, -14, 0], rotate: [0, -14, 14, 0] }}
+          transition={{ duration: 0.5 }}
+        >
+          🤴
+        </motion.span>
         <div>
-          <h1>{editing ? 'Tilpas din plade' : 'Lyt efter Kongen'}</h1>
-          <p>{editing ? 'Tryk på et felt for at bytte. Skøre felter gør fuld plade svær.' : 'Tryk, når han siger det. Tryk igen for at fortryde.'}</p>
+          <h1>{editing ? 'Din plade' : 'Lyt til Kongen'}</h1>
+          <p>{editing ? 'Tryk på et felt for at bytte' : quip || 'Tryk, når han siger det'}</p>
         </div>
         {!editing && <output aria-label={`${game.marked.length} af 16 sagt`}>{game.marked.length}<small>/16</small></output>}
         <button className="icon" onClick={flipMute} aria-label={muted ? 'Slå lyd til' : 'Slå lyd fra'}>{muted ? '🔇' : '🔊'}</button>
@@ -67,6 +91,7 @@ export default function App() {
         plate={game.plate}
         marked={game.marked}
         editing={editing}
+        selected={swapping}
         lineWin={game.lineWin}
         onTap={tap}
       />
@@ -74,14 +99,18 @@ export default function App() {
       <footer className="bottom">
         {editing ? (
           <>
-            <button onClick={reshuffle}>🔀 Bland ny plade</button>
-            <motion.button className="primary" whileTap={{ scale: 0.95 }} onClick={() => game.setMode('play')}>
-              Klar til talen
+            <button onClick={reshuffle}>🔀 Ny plade</button>
+            <motion.button className="primary" whileTap={{ scale: 0.95 }} onClick={() => {
+                setQuip('')
+                game.setMode('play')
+              }}>
+              Jeg er klar!
             </motion.button>
           </>
         ) : (
           <>
-            <button onClick={() => game.setMode('edit')}>✏️ Ret plade</button>
+            <button onClick={() => game.setMode('edit')}>✏️ Byt felter</button>
+            <button onClick={() => setShowRules(true)}>❓ Hvad tæller?</button>
             {game.full && (
               <button
                 className="primary"
@@ -110,6 +139,7 @@ export default function App() {
             }}
           />
         )}
+        {showRules && <Rules key="rules" plate={game.plate} marked={game.marked} onClose={() => setShowRules(false)} />}
         {game.lineWin && <LineCelebration key={game.lineWin.key} count={game.lineWin.count} onDone={endLineWin} />}
         {game.bingo && <BingoShow key="bingo" muted={muted} onMute={flipMute} onClose={() => game.setBingo(false)} />}
       </AnimatePresence>

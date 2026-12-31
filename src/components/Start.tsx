@@ -12,11 +12,7 @@ export function Start({ onStart }: { onStart: () => void }) {
         <small>Kongens nytårstale</small>
         Nytårsbingo
       </motion.h1>
-      <ol>
-        <li>Få din egen plade med 16 gæt</li>
-        <li>Tryk på et felt for at bytte det ud</li>
-        <li>Kl. 18: Tryk, når Kongen siger det</li>
-      </ol>
+      <p>Hvad siger Kongen i aften? Tryk, når du hører det, og råb bingo!</p>
       <motion.button className="primary big" whileTap={{ scale: 0.94 }} onClick={onStart}>
         Giv mig min plade
       </motion.button>
