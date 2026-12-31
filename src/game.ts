@@ -51,9 +51,21 @@ export function isFull(plate: readonly string[], marked: readonly string[]): boo
 
 export const isSafeBet = (card: Card) => card.likelihood === 'sikker' || card.likelihood === 'mulig'
 
-export function suggest(plate: readonly string[]): Card[] {
-  const pool = shuffle(available(plate))
-  return [...pool.filter(isSafeBet).slice(0, 3), ...pool.filter((c) => !isSafeBet(c)).slice(0, 3)]
+export function replacement(plate: readonly string[], seen: readonly string[], random = Math.random): string {
+  const all = available(plate)
+  const unseen = all.filter((c) => !seen.includes(c.id))
+  const pool = unseen.length > 0 ? unseen : all
+  const wantSafe = random() < (MIX.sikker + MIX.mulig) / CELLS
+  const preferred = pool.filter((c) => isSafeBet(c) === wantSafe)
+  return shuffle(preferred.length > 0 ? preferred : pool, random)[0].id
+}
+
+export function search(plate: readonly string[], query: string): Card[] {
+  const words = query.toLocaleLowerCase('da').split(/\s+/).filter(Boolean)
+  return available(plate).filter((c) => {
+    const text = `${c.label} ${c.full}`.replaceAll('\u00AD', '').toLocaleLowerCase('da')
+    return words.every((w) => text.includes(w))
+  })
 }
 
 export function almostThere(plate: readonly string[], marked: readonly string[]): number[] {

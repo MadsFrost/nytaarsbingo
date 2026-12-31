@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { CARDS, CARD_BY_ID } from './data/cards'
-import { LINES, MIX, almostThere, available, completedLines, deal, isFull, isSafeBet, suggest, swap, toggle } from './game'
+import { LINES, MIX, almostThere, available, completedLines, deal, isFull, replacement, search, swap, toggle } from './game'
 
 describe('dataset', () => {
   it('has unique ids, labels and looks', () => {
     expect(new Set(CARDS.map((c) => c.id)).size).toBe(CARDS.length)
     expect(new Set(CARDS.map((c) => c.label)).size).toBe(CARDS.length)
-    expect(new Set(CARDS.map((c) => `${c.hue}-${c.move}`)).size).toBe(CARDS.length)
+    expect(new Set(CARDS.map((c) => c.emoji)).size).toBe(CARDS.length)
     expect(CARDS.length).toBeGreaterThanOrEqual(90)
   })
 })
@@ -31,12 +31,22 @@ describe('game', () => {
     expect(new Set(swapped).size).toBe(16)
   })
 
-  it('suggests 6 unique cards that are not on the plate', () => {
+  it('replaces with a card that is neither on the plate nor recently seen', () => {
     const plate = deal()
-    const ids = suggest(plate).map((c) => c.id)
-    expect(new Set(ids).size).toBe(6)
-    expect(suggest(plate).map(isSafeBet)).toEqual([true, true, true, false, false, false])
-    expect(ids.some((id) => plate.includes(id))).toBe(false)
+    const seen: string[] = []
+    for (let n = 0; n < CARDS.length - 16; n++) {
+      const id = replacement(plate, seen)
+      expect(plate).not.toContain(id)
+      expect(seen).not.toContain(id)
+      seen.push(id)
+    }
+    expect(plate).not.toContain(replacement(plate, seen))
+  })
+
+  it('searches titles and rules but skips cards already on the plate', () => {
+    expect(search([], 'MAKREL').map((c) => c.id)).toEqual(['daasemakrel'])
+    expect(search(['daasemakrel'], 'makrel')).toEqual([])
+    expect(search([], 'tømmermænd')).toHaveLength(1)
   })
 
   it('points out the cell missing from a line', () => {

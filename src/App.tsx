@@ -1,33 +1,44 @@
-import { useCallback, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { isMuted, playJingle, playStamp, playUndo, setMuted, unlockAudio } from './audio'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence } from 'motion/react'
+import { isMuted, playDeal, playLine, playPop, playStamp, playUndo, setMuted, unlockAudio } from './audio'
 import { BingoShow } from './components/BingoShow'
 import { Board } from './components/Board'
+import { King, type Mood } from './components/King'
 import { LineCelebration } from './components/LineCelebration'
+import { NewPlateSheet } from './components/NewPlateSheet'
 import { Rules } from './components/Rules'
+import { SkaalTicket, skaalTarget } from './components/SkaalTicket'
 import { Start } from './components/Start'
-import { SwapSheet } from './components/SwapSheet'
+import { SearchSheet } from './components/SearchSheet'
+import { CELLS, almostThere, replacement } from './game'
+import { useCountdown } from './useCountdown'
 import { useGame } from './useGame'
-
-const QUIPS = [
-  'Dér var den!',
-  'Majestæten leverer!',
-  'Du er jo synsk!',
-  'Tag en tår!',
-  'Kransekage til dig!',
-  'Kongeligt godt gættet!',
-  'Har du skrevet talen?',
-  'Bum! Den sad!',
-]
+import { useWakeLock } from './useWakeLock'
 
 export default function App() {
   const game = useGame()
-  const [swapping, setSwapping] = useState<number | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const [placing, setPlacing] = useState<string | null>(null)
+  const seen = useRef<string[]>([])
   const [muted, setMutedState] = useState(isMuted)
   const [showRules, setShowRules] = useState(false)
-  const [quip, setQuip] = useState('')
+  const [target, setTarget] = useState('')
+  const [mood, setMood] = useState<Mood>('calm')
+  const [beat, setBeat] = useState(0)
+  const countdown = useCountdown()
+  useWakeLock(game.mode === 'play')
   const { clearLineWin } = game
   const endLineWin = useCallback(clearLineWin, [])
+
+  useEffect(() => {
+    if (mood === 'calm') return
+    const timer = setTimeout(() => {
+      setTarget('')
+      setMood('calm')
+    }, 3000)
+    return () => clearTimeout(timer)
+  }, [mood, beat])
 
   const flipMute = () => {
     unlockAudio()
@@ -41,76 +52,99 @@ export default function App() {
         onStart={() => {
           unlockAudio()
           game.newPlate()
+          playDeal()
         }}
       />
     )
   }
 
   const editing = game.mode === 'edit'
+  const left = CELLS - game.marked.length
+  const status = game.full
+    ? 'Fuld plade! Du er konge.'
+    : almostThere(game.plate, game.marked).length > 0
+      ? 'Kun ét felt fra en række!'
+      : game.marked.length > 0
+        ? `${left} felter fra fuld plade`
+        : 'Tryk, når han siger det'
 
   const tap = (index: number) => {
     unlockAudio()
     if (editing) {
-      setSwapping(index)
+      const id = placing ?? replacement(game.plate, seen.current)
+      seen.current.push(game.plate[index], id)
+      game.swapCard(index, id)
+      setPlacing(null)
+      playPop()
       return
     }
     const result = game.toggleCard(game.plate[index])
-    setQuip(result === 'undo' ? 'Nå, det sagde han ikke!' : QUIPS[Math.floor(Math.random() * QUIPS.length)])
+    setTarget(result === 'mark' ? skaalTarget(target) : '')
+    setMood(result === 'undo' ? 'sad' : 'happy')
+    setBeat((n) => n + 1)
     if (result === 'undo') playUndo()
     else playStamp()
-    if (result === 'line') playJingle()
+    if (result === 'line') playLine()
     if (result !== 'undo') navigator.vibrate?.(result === 'mark' ? 30 : [40, 50, 40, 50, 120])
   }
 
-  const reshuffle = () => {
-    if (game.marked.length === 0 || confirm('Vil du have en helt ny plade? Dine markeringer forsvinder.')) game.newPlate()
+  const newPlate = () => {
+    unlockAudio()
+    setAsking(false)
+    setTarget('')
+    game.newPlate()
+    playDeal()
   }
 
   return (
     <main className="game">
-      <header className="top">
-        <motion.span
-          key={game.marked.length}
-          className="king"
-          aria-hidden="true"
-          animate={{ y: [0, -14, 0], rotate: [0, -14, 14, 0] }}
-          transition={{ duration: 0.5 }}
-        >
-          🤴
-        </motion.span>
-        <div>
-          <h1>{editing ? 'Din plade' : 'Lyt til Kongen'}</h1>
-          <p>{editing ? 'Tryk på et felt for at bytte' : quip || 'Tryk, når han siger det'}</p>
-        </div>
-        {!editing && <output aria-label={`${game.marked.length} af 16 sagt`}>{game.marked.length}<small>/16</small></output>}
-        <button className="icon" onClick={flipMute} aria-label={muted ? 'Slå lyd til' : 'Slå lyd fra'}>{muted ? '🔇' : '🔊'}</button>
-      </header>
-
-      <Board
-        key={game.dealKey}
-        plate={game.plate}
-        marked={game.marked}
-        editing={editing}
-        selected={swapping}
-        lineWin={game.lineWin}
-        onTap={tap}
-      />
+      <AnimatePresence mode="wait">
+        <Board key={game.dealKey} plate={game.plate} marked={game.marked} editing={editing} placing={placing !== null} lineWin={game.lineWin} onTap={tap}>
+          <header className="top">
+            <King className="king" mood={mood} beat={beat} />
+            <div>
+              <h1>{placing ? 'Hvor skal den hen?' : editing ? 'Din plade' : 'Lyt til Kongen'}</h1>
+              <p>{placing ? 'Tryk på et felt' : editing ? 'Tryk for at bytte' : status}</p>
+            </div>
+            {editing && !placing && countdown && (
+              <p className="clock">
+                <b>{countdown}</b>til talen
+              </p>
+            )}
+            {!editing && (
+              <output aria-label={`${game.marked.length} af 16 sagt`}>
+                {game.marked.length}
+                <small>/16</small>
+              </output>
+            )}
+            <button className="icon" onClick={flipMute} aria-label={muted ? 'Slå lyd til' : 'Slå lyd fra'}>
+              <span className="glyph">{muted ? '🔇' : '🔊'}</span>
+            </button>
+          </header>
+        </Board>
+      </AnimatePresence>
 
       <footer className="bottom">
-        {editing ? (
+        {placing ? (
+          <button onClick={() => setPlacing(null)}>Fortryd</button>
+        ) : editing ? (
           <>
-            <button onClick={reshuffle}>🔀 Ny plade</button>
-            <motion.button className="primary" whileTap={{ scale: 0.95 }} onClick={() => {
-                setQuip('')
-                game.setMode('play')
-              }}>
+            <button onClick={newPlate}>Ny plade</button>
+            <button onClick={() => setSearching(true)}>Søg</button>
+            <button
+              className="primary"
+              onClick={() => {
+                setTarget('')
+                game.lock()
+              }}
+            >
               Jeg er klar!
-            </motion.button>
+            </button>
           </>
         ) : (
           <>
-            <button onClick={() => game.setMode('edit')}>✏️ Byt felter</button>
-            <button onClick={() => setShowRules(true)}>❓ Hvad tæller?</button>
+            <button onClick={() => (game.marked.length > 0 ? setAsking(true) : newPlate())}>Ny plade</button>
+            <button onClick={() => setShowRules(true)}>Hvad tæller?</button>
             {game.full && (
               <button
                 className="primary"
@@ -119,7 +153,7 @@ export default function App() {
                   game.setBingo(true)
                 }}
               >
-                🎉 Fest igen
+                Fest igen
               </button>
             )}
           </>
@@ -127,19 +161,20 @@ export default function App() {
       </footer>
 
       <AnimatePresence>
-        {swapping !== null && (
-          <SwapSheet
-            key="swap"
+        {searching && (
+          <SearchSheet
+            key="search"
             plate={game.plate}
-            index={swapping}
-            onClose={() => setSwapping(null)}
+            onClose={() => setSearching(false)}
             onPick={(id) => {
-              game.swapCard(swapping, id)
-              setSwapping(null)
+              setPlacing(id)
+              setSearching(false)
             }}
           />
         )}
+        {asking && <NewPlateSheet key="ask" points={game.marked.length} onConfirm={newPlate} onClose={() => setAsking(false)} />}
         {showRules && <Rules key="rules" plate={game.plate} marked={game.marked} onClose={() => setShowRules(false)} />}
+        {target && <SkaalTicket key={beat} target={target} />}
         {game.lineWin && <LineCelebration key={game.lineWin.key} count={game.lineWin.count} onDone={endLineWin} />}
         {game.bingo && <BingoShow key="bingo" muted={muted} onMute={flipMute} onClose={() => game.setBingo(false)} />}
       </AnimatePresence>

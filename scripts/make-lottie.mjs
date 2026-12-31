@@ -1,11 +1,13 @@
 import { writeFileSync } from 'node:fs'
 
-const GOLD = [1, 0.8, 0.32]
-const RED = [0.82, 0.09, 0.2]
-const CREAM = [1, 0.96, 0.86]
-const GREEN = [0.1, 0.42, 0.27]
-const PINK = [1, 0.45, 0.6]
-const BLUE = [0.4, 0.75, 1]
+const GOLD = [0.91, 0.7, 0.23]
+const RED = [0.75, 0.13, 0.2]
+const CREAM = [0.97, 0.94, 0.89]
+const GREEN = [0.12, 0.35, 0.28]
+const PINK = [0.94, 0.7, 0.69]
+const INK = [0.357, 0.604, 0.839]
+const LIGHT = [0.56, 0.74, 0.92]
+const BLUE = [0.18, 0.29, 0.53]
 
 const fixed = (k) => ({ a: 0, k })
 const ease = { i: { x: [0.2], y: [1] }, o: { x: [0.3], y: [0] } }
@@ -36,7 +38,7 @@ const save = (name, op, layers) =>
     }),
   )
 
-function burst({ count, radius, start, length, colors, size, origin = [0, 0], shape = ellipse, fall = 0 }) {
+function burst({ count, radius, start, length, colors, size, origin = [0, 0], shape = (n) => rect(n * 0.8, n * 1.4), fall = 0 }) {
   return Array.from({ length: count }, (_, i) => {
     const angle = (i / count) * Math.PI * 2 + (i % 2) * 0.12
     const r = radius * (i % 2 ? 0.68 : 1)
@@ -50,15 +52,9 @@ function burst({ count, radius, start, length, colors, size, origin = [0, 0], sh
   })
 }
 
-const star = (r) =>
-  poly(Array.from({ length: 10 }, (_, i) => {
-    const a = (i / 10) * Math.PI * 2 - Math.PI / 2
-    const d = i % 2 ? r * 0.45 : r
-    return [Math.cos(a) * d, Math.sin(a) * d]
-  }))
 
-save('stamp', 40, [
-  layer(burst({ count: 14, radius: 170, start: 0, length: 38, colors: [GOLD, CREAM, RED], size: 20, shape: star }), 40),
+save('stamp', 48, [
+  layer(burst({ count: 16, radius: 165, start: 8, length: 34, colors: [INK, INK, LIGHT], size: 13, shape: ellipse }), 48),
 ])
 
 save('fireworks', 130, [
@@ -67,19 +63,6 @@ save('fireworks', 130, [
     ...burst({ count: 20, radius: 115, start: 32, length: 60, colors: [RED, PINK], size: 11, origin: [80, -10], fall: 30 }),
     ...burst({ count: 24, radius: 140, start: 58, length: 66, colors: [BLUE, CREAM, GOLD], size: 11, origin: [-5, 20], fall: 35 }),
   ], 130),
-])
-
-save('crown', 120, [
-  layer([
-    ...[[-95, -62], [0, -92], [95, -62]].map((p, i) =>
-      group([ellipse(26), fill(RED)], { p: fixed(p), s: keys([22 + i * 6, [0, 0]], [34 + i * 6, [135, 135]], [44 + i * 6, [100, 100]]) })),
-    group([rect(190, 26, 8), fill(RED)], { p: fixed([0, 62]) }),
-    group([poly([[-95, 70], [-95, -50], [-48, 8], [0, -80], [48, 8], [95, -50], [95, 70]]), fill(GOLD)]),
-  ], 120, {
-    p: keys([0, [200, -120, 0]], [24, [200, 215, 0]], [34, [200, 185, 0]], [44, [200, 200, 0]], [100, [200, 200, 0]], [120, [200, -140, 0]]),
-    r: keys([0, [-25]], [24, [6]], [34, [-4]], [46, [0]]),
-  }),
-  layer(burst({ count: 18, radius: 185, start: 24, length: 60, colors: [GOLD, CREAM], size: 13, shape: star }), 120),
 ])
 
 save('champagne', 120, [

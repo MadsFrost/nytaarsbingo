@@ -1,17 +1,11 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
-import { motion } from 'motion/react'
-import { startParty, stopParty } from '../audio'
-import crown from '../lottie/crown.json'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import { BEAT, DROP, startParty, stopParty } from '../audio'
 import fireworks from '../lottie/fireworks.json'
+import { Box } from './Box'
+import { Confetti } from './Confetti'
 import { Effect } from './Effect'
-
-const CONFETTI = Array.from({ length: 44 }, (_, i) => ({
-  left: `${(i * 37) % 100}%`,
-  '--hue': (i * 67) % 360,
-  '--drift': `${((i * 53) % 120) - 60}px`,
-  animationDelay: `${-((i * 0.37) % 4)}s`,
-  animationDuration: `${2.8 + ((i * 0.29) % 2)}s`,
-}))
+import { King } from './King'
 
 interface Props {
   muted: boolean
@@ -21,12 +15,21 @@ interface Props {
 
 export function BingoShow({ muted, onMute, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const still = useReducedMotion()
+  const [dropped, setDropped] = useState(false)
+
+  useLayoutEffect(() => dialog.current?.showModal(), [])
 
   useEffect(() => {
-    dialog.current?.showModal()
     startParty()
-    return stopParty
+    const timer = setTimeout(() => setDropped(true), DROP * 1000)
+    return () => {
+      clearTimeout(timer)
+      stopParty()
+    }
   }, [])
+
+  const dancing = dropped && !still
 
   return (
     <dialog
@@ -38,33 +41,61 @@ export function BingoShow({ muted, onMute, onClose }: Props) {
         onClose()
       }}
     >
-      <motion.div className="bingo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.2 }}>
+      <motion.div
+        className={`bingo${dropped ? ' dropped' : ''}`}
+        initial={{ y: '-100%' }}
+        animate={{ y: 0 }}
+        exit={{ y: '100%', transition: { duration: 0.35, ease: [0.5, 0, 0.9, 0.5] } }}
+        transition={{ duration: 0.4, ease: [0.22, 0.9, 0.24, 1] }}
+      >
         <div className="rays" />
-        {CONFETTI.map((style, i) => (
-          <i key={i} className="confetti" style={style as CSSProperties} />
-        ))}
-        <Effect src={fireworks} className="bingo-fireworks" loop />
-        <Effect src={crown} className="bingo-crown" loop />
+        {dropped && <Effect src={fireworks} className="bingo-fireworks" loop />}
+        <div className="stage">
+          <motion.div
+            className="jack"
+            initial={{ y: 0, scale: 0.25, opacity: 0 }}
+            animate={dancing ? { y: [0, -26, 0], rotate: [-9, 9, -9], scale: 1, opacity: 1 } : dropped ? { scale: 1, opacity: 1 } : {}}
+            transition={
+              dancing
+                ? {
+                    y: { duration: BEAT, repeat: Infinity, ease: 'easeOut' },
+                    rotate: { duration: BEAT * 2, repeat: Infinity, ease: 'easeInOut' },
+                    scale: { type: 'spring', duration: 0.7, bounce: 0.65 },
+                    opacity: { duration: 0.01 },
+                  }
+                : { duration: 0.2 }
+            }
+          >
+            <King mood="party" className="bingo-king" />
+          </motion.div>
+          <Box open={dropped} />
+        </div>
         <h2 aria-label="Bingo!">
           {[...'BINGOOO'].map((letter, i) => (
             <motion.span
               key={i}
-              initial={{ y: -500, rotate: -90 }}
-              animate={{ y: [0, -26, 0], rotate: [-6, 6, -6] }}
-              transition={{
-                y: { duration: 0.94, repeat: Infinity, delay: i * 0.09 },
-                rotate: { duration: 1.88, repeat: Infinity, delay: i * 0.09 },
-              }}
+              initial={{ y: '-90dvh', rotate: i % 2 ? 50 : -50 }}
+              animate={dancing ? { y: [0, -24, 0], rotate: [-7, 7, -7] } : { y: 0, rotate: i % 2 ? 4 : -4 }}
+              transition={
+                dancing
+                  ? { duration: BEAT * 2, repeat: Infinity, ease: 'easeInOut', delay: i * (BEAT / 7) }
+                  : { type: 'spring', duration: 0.55, bounce: 0.5, delay: 0.3 + i * 0.25 }
+              }
             >
               {letter}
             </motion.span>
           ))}
         </h2>
-        <p>Hele pladen! Du kender Kongen bedre end Mary.</p>
+        <motion.p initial={{ scale: 0 }} animate={{ scale: dropped ? 1 : 0, rotate: -2 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.5 }}>
+          Hele pladen! Alle rejser sig og skåler for dig.
+        </motion.p>
         <div className="bingo-actions">
-          <button onClick={onMute} aria-label={muted ? 'Slå lyd til' : 'Slå lyd fra'}>{muted ? '🔇' : '🔊'}</button>
+          <button onClick={onMute} aria-label={muted ? 'Slå lyd til' : 'Slå lyd fra'}>
+            <span className="glyph">{muted ? '🔇' : '🔊'}</span>
+          </button>
           <button className="primary" onClick={onClose}>Stop festen</button>
         </div>
+        {dropped && <Confetti every={BEAT * 8000} />}
       </motion.div>
     </dialog>
   )

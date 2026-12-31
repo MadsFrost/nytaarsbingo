@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/alfa-slab-one':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource/barlow-condensed':
+        specifier: ^6.0.2
+        version: 6.0.2
       lottie-react:
         specifier: ^3.1.2
         version: 3.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -41,6 +47,12 @@ importers:
         version: 5.1.2(vite@8.4.6)
 
 packages:
+
+  '@fontsource/alfa-slab-one@6.0.2':
+    resolution: {integrity: sha512-GoQnaocKmyo+mxFxJ7YcTAo63CSTV8TDnYcDIP6yIfCekFoFs1gmY4i/KwXbtUCtGZlpn7HMRDa5e1IJ1ACEog==}
+
+  '@fontsource/barlow-condensed@6.0.2':
+    resolution: {integrity: sha512-aUEP1DM6ot/sG3wNwPseY0nNSoxZgDehH8K1sCXFWqEGJ1J+7gk0hLI5QIbjhGOAiVHTlweMaEtqg1ZpJamwKQ==}
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -648,6 +660,10 @@ packages:
     hasBin: true
 
 snapshots:
+
+  '@fontsource/alfa-slab-one@6.0.2': {}
+
+  '@fontsource/barlow-condensed@6.0.2': {}
 
   '@jridgewell/resolve-uri@3.1.3': {}
 

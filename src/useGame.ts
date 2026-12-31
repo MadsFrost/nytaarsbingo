@@ -56,12 +56,13 @@ export function useGame() {
       setDealKey((k) => k + 1)
       setLineWin(null)
     },
-    setMode(mode: Mode) {
+    lock() {
       setLineWin(null)
-      setGame((g) => ({ ...g, mode }))
+      setGame((g) => ({ ...g, mode: 'play' }))
     },
     swapCard(index: number, id: string) {
       setGame((g) => {
+        if (g.mode !== 'edit') return g
         const plate = swap(g.plate, index, id)
         return { ...g, plate, marked: g.marked.filter((m) => plate.includes(m)) }
       })
